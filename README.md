@@ -378,7 +378,17 @@ PATCH /contas/desativar-ativar/{id}
 		{
 			"nome": "CLIENTE",
 			"status": "sucesso",
+			"timestamp": "2024-01-15T10:00:15Z"
+		},
+		{
+			"nome": "CONTA",
+			"status": "sucesso",
 			"timestamp": "2024-01-15T10:00:30Z"
+		},
+		{
+			"nome": "NOTIFICACAO",
+			"status": "sucesso",
+			"timestamp": "2024-01-15T10:00:45Z"
 		}
 	],
 	"statusFinal": "sucesso"
