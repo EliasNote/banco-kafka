@@ -1,0 +1,26 @@
+server:
+  port: 8100
+
+spring:
+  data:
+    mongodb:
+      host: localhost
+      port: 27018
+      database: orquestrador
+      username: root
+      password: root
+      authentication-database: admin
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKER:localhost:9092}
+    topic:
+      success: orquestrador
+      fail: orquestrador-fail
+    consumer:
+      group-id: orquestrador-group
+      auto-offset-reset: earliest
+
+logging:
+  level:
+    org:
+      apache:
+        kafka: OFF

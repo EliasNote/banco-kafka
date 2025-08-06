@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: notificacoes
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKER:localhost:9092}
+    topic:
+      success: notificacoes
+    consumer:
+      group-id: notificacoes-group
+      auto-offset-reset: earliest
+
+mail:
+  host: ${MAIL_HOST:smtp.gmail.com}
+  port: ${MAIL_PORT:587}
+  username: ${MAIL_USERNAME}
+  password: ${MAIL_PASSWORD}
+
+server:
+  port: 8092

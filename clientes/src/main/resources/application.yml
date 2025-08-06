@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: clientes
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKER:localhost:9092}
+    topic:
+      fail: clientes-fail
+    consumer:
+      group-id: contas-group
+      auto-offset-reset: earliest
+  datasource:
+    url: jdbc:postgresql://localhost:5433/clientes
+    username: root
+    password: root
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+server:
+  port: 8090
