@@ -1,145 +1,405 @@
-# Banco-Kafka
+# 🏦 Sistema Bancário com Microserviços e Kafka
 
-Um projeto de microserviços Java/Spring Boot que implementa o padrão Saga de orquestração usando Apache Kafka.  
-Ele é composto por quatro módulos principais:
+![Java](https://img.shields.io/badge/Java-21-orange?style=for-the-badge&logo=java)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.4-brightgreen?style=for-the-badge&logo=spring)
+![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-Latest-231F20?style=for-the-badge&logo=apache-kafka)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue?style=for-the-badge&logo=postgresql)
+![MongoDB](https://img.shields.io/badge/MongoDB-Latest-green?style=for-the-badge&logo=mongodb)
+![Docker](https://img.shields.io/badge/Docker-Latest-blue?style=for-the-badge&logo=docker)
 
-- **orquestrador**: coordena a saga, persistindo o estado no MongoDB e publicando eventos.
-- **clientes**: gerencia dados de clientes e inicia a saga de criação de conta.
-- **contas**: gerencia contas e transações (criar, depositar, transferir, ativar/desativar) no PostgreSQL.
-- **notificacoes**: envia notificações por e‑mail ao final da saga.
+## 📋 Índice
 
----
+- [📖 Introdução](#-introdução)
+- [🚀 Tecnologias](#-tecnologias)
+- [🏗️ Arquitetura](#️-arquitetura)
+- [🔄 Padrão Saga Orquestrador](#-padrão-saga-orquestrador)
+- [🔧 Microsserviços](#-microsserviços)
+- [📊 Tópicos Kafka](#-tópicos-kafka)
+- [⚙️ Configurações](#️-configurações)
+- [🐳 Como Executar](#-como-executar)
+- [🛠️ Endpoints da API](#️-endpoints-da-api)
+- [📝 Estrutura de Dados](#-estrutura-de-dados)
 
-## Arquitetura
+## 📖 Introdução
 
-1. **Saga Orquestrada**
+Este projeto implementa um **sistema bancário distribuído** utilizando arquitetura de **microserviços** com **Apache Kafka** para comunicação assíncrona entre os serviços. O sistema utiliza o padrão **Saga Orquestrador** para garantir a consistência transacional em operações distribuídas.
 
-   - O módulo _clientes_ publica um evento de criação de cliente.
-   - O _orquestrador_ recebe, persiste e encaminha o evento à fila `contas`.
-   - O _contas_ processa, atualiza o repositório e publica sucesso/falha de volta ao orquestrador.
-   - Por fim, o _notificacoes_ envia e‑mail de confirmação.
+O sistema permite:
 
-2. **Tópicos Kafka**
-   - `orquestrador`
-   - `orquestrador-fail`
-   - `contas`
-   - `contas-fail`
-   - `notificacoes`
-   - `notificacoes-fail`
-   - `finalizar`
-   - `finalizar-fail`
+- ✅ Cadastro de clientes
+- ✅ Criação de contas bancárias
+- ✅ Depósitos e transferências
+- ✅ Notificações por email
+- ✅ Controle transacional distribuído
+- ✅ Monitoramento com RedPanda Console
 
----
+## 🚀 Tecnologias
 
-## Tecnologias
+### Backend
 
-- Java 21
-- Spring Boot 3.4.x
-- Spring Kafka
-- Spring Data JPA + PostgreSQL (contas)
-- Spring Data MongoDB (orquestrador)
-- Spring Boot Mail (notificacoes)
-- Lombok
-- Jackson
+- **☕ Java 21** - Linguagem de programação
+- **🍃 Spring Boot 3.4.4** - Framework principal
+- **🔄 Spring Kafka** - Integração com Apache Kafka
+- **💾 Spring Data JPA** - Persistência para PostgreSQL
+- **🍃 Spring Data MongoDB** - Persistência para MongoDB
+- **📧 Spring Mail** - Envio de emails
+- **🔍 Spring Cloud Eureka** - Service Discovery
 
----
+### Bancos de Dados
 
-## Pré-requisitos
+- **🐘 PostgreSQL 16** - Banco relacional para clientes e contas
+- **🍃 MongoDB** - Banco NoSQL para controle de sagas
 
-- Java 21+ instalado
-- Docker (opcional, para Kafka/Zookeeper, PostgreSQL e MongoDB)
-- Kafka + Zookeeper
-- PostgreSQL
-- MongoDB
-- Conta SMTP configurada (no módulo notificações)
+### Infraestrutura
 
----
+- **🔄 Apache Kafka** - Message Broker
+- **🐳 Docker & Docker Compose** - Containerização
+- **📊 RedPanda Console** - Interface para monitoramento do Kafka
 
-## Configuração
+### Ferramentas
 
-1. Defina variáveis de ambiente ou crie `application-*.properties` em cada módulo:
+- **🛠️ Gradle** - Gerenciamento de dependências
+- **🏷️ Lombok** - Redução de boilerplate
 
-   - `spring.kafka.bootstrap-servers`
-   - `spring.kafka.consumer.group-id`
-   - `spring.kafka.topic.*`
-   - _contas_: `spring.datasource.url`, `spring.jpa.properties.*`
-   - _orquestrador_: `spring.data.mongodb.uri`
-   - _notificacoes_: `spring.mail.host`, `spring.mail.username`, `spring.mail.password`
+## 🏗️ Arquitetura
 
-2. Em cada subprojeto, revise o arquivo `build.gradle` e ajustes de versões conforme necessário.
+```mermaid
+graph TD
+    A[Cliente] --> B[Eureka Server :8761]
+    A --> C[Microsserviço Clientes :8090]
+    A --> D[Microsserviço Contas :8091]
 
----
+    C --> E[(PostgreSQL Clientes :5433)]
+    D --> F[(PostgreSQL Contas :5434)]
 
-## Como executar (local)
+    C --> G[Apache Kafka :9092]
+    D --> G
+    H[Microsserviço Orquestrador :8100] --> G
+    I[Microsserviço Notificações :8092] --> G
 
-```bash
-# Iniciar bancos e Kafka (exemplo Docker Compose)
-docker-compose up -d
+    H --> J[(MongoDB Orquestrador :27018)]
+    I --> K[📧 SMTP Server]
 
-# No root do projeto, build geral:
-./gradlew build
-
-# Em terminais separados:
-cd clientes && ../gradlew bootRun
-cd orquestrador && ../gradlew bootRun
-cd contas && ../gradlew bootRun
-cd notificacoes && ../gradlew bootRun
+    L[RedPanda Console :8081] --> G
 ```
 
----
+## 🔄 Padrão Saga Orquestrador
 
-## Endpoints
+O sistema implementa o **padrão Saga Orquestrador** para gerenciar transações distribuídas. O microsserviço **Orquestrador** coordena toda a sequência de operações:
 
-### Clientes
+### Fluxo de Criação de Conta
 
-- POST `/clientes`  
-  Corpo:
-  ```json
-  {
-  	"nome": "João",
-  	"cpf": "00000000000",
-  	"email": "joao@ex.com"
-  }
-  ```
+1. 🎯 **Orquestrador** inicia a saga
+2. 👤 **Clientes** - Verifica/cria cliente
+3. 💳 **Contas** - Cria conta bancária
+4. 📧 **Notificações** - Envia email de confirmação
+5. ✅ **Finalização** - Marca saga como concluída
 
-### Contas
+### Fluxo de Transferência
 
-- POST `/contas/cadastrar`  
-  `{ "cpf": "00000000000" }`
-- PATCH `/contas/deposito`  
-  `{ "contaId": 1, "cpf": "000…", "valor": 100.0 }`
-- PATCH `/contas/transferir`  
-  `{ "contaPagadoraId":1,"contaRecebedoraId":2,"cpf":"000…","valor":50.0 }`
-- PATCH `/contas/desativar-ativar/{id}`
-- GET `/contas/cpf/{cpf}`
-- GET `/contas/id/{id}`
+1. 🎯 **Orquestrador** inicia a saga
+2. 💳 **Contas** - Valida e executa transferência
+3. 📧 **Notificações** - Notifica as partes envolvidas
+4. ✅ **Finalização** - Marca saga como concluída
 
-### Notificações
+### Controle de Falhas
 
-- Não expõe API REST; consome eventos finais para disparar e‑mail.
+- ❌ Cada microsserviço pode falhar e reportar erro
+- 🔄 O orquestrador gerencia compensação (rollback)
+- 📝 Todas as operações são logadas no MongoDB
 
----
+## 🔧 Microsserviços
 
-## Testes
+### 🏢 Eureka Server
 
-- Cada módulo inclui testes com JUnit 5 e spring-kafka-test.
-- Para executar todos:
-  ```bash
-  ./gradlew test
-  ```
+**Porta:** 8761  
+**Descrição:** Service Discovery e registro de microsserviços  
+**Banco:** Não possui
 
----
+### 👥 Microsserviço Clientes
 
-## Fluxo de CI/CD
+**Porta:** 8090  
+**Descrição:** Gerencia cadastro e consulta de clientes  
+**Banco:** PostgreSQL (porta 5433)  
+**Funcionalidades:**
 
-1. Build e validação de código.
-2. Testes unitários e de integração.
-3. Deploy dos contêineres em ambiente de staging/produção.
+- Cadastro de clientes
+- Consulta por CPF
+- Listagem de todos os clientes
 
----
+### 💳 Microsserviço Contas
 
-## Observações
+**Porta:** 8091  
+**Descrição:** Gerencia contas bancárias e transações  
+**Banco:** PostgreSQL (porta 5434)  
+**Funcionalidades:**
 
-- Use os enuns `ETopic` de cada módulo para referenciar tópicos Kafka.
-- Ajuste políticas de retry e dead-letter conforme necessidade.
-- Documente novas operações e eventos no README conforme evolui o projeto.
+- Criação de contas
+- Depósitos e transferências
+- Consulta de contas por CPF
+- Ativação/desativação de contas
+
+### 🎯 Microsserviço Orquestrador
+
+**Porta:** 8100  
+**Descrição:** Coordena sagas e transações distribuídas  
+**Banco:** MongoDB (porta 27018)  
+**Funcionalidades:**
+
+- Gerenciamento de sagas
+- Coordenação de fluxos transacionais
+- Controle de compensação
+
+### 📧 Microsserviço Notificações
+
+**Porta:** 8092  
+**Descrição:** Envia notificações por email  
+**Banco:** Não possui  
+**Funcionalidades:**
+
+- Envio de emails de confirmação
+- Notificações de transações
+
+## 📊 Tópicos Kafka
+
+| Tópico              | Descrição               | Producer        | Consumer     |
+| ------------------- | ----------------------- | --------------- | ------------ |
+| `orquestrador`      | Eventos do orquestrador | Clientes/Contas | Orquestrador |
+| `orquestrador-fail` | Falhas do orquestrador  | Vários          | Orquestrador |
+| `contas`            | Eventos de contas       | Orquestrador    | Contas       |
+| `contas-fail`       | Falhas de contas        | Contas          | Orquestrador |
+| `notificacoes`      | Eventos de notificação  | Orquestrador    | Notificações |
+| `notificacoes-fail` | Falhas de notificação   | Notificações    | Orquestrador |
+| `clientes-fail`     | Falhas de clientes      | Clientes        | Orquestrador |
+| `finalizar`         | Finalização de saga     | Notificações    | Orquestrador |
+| `finalizar-fail`    | Falha na finalização    | Vários          | Orquestrador |
+
+## ⚙️ Configurações
+
+### Variáveis de Ambiente Necessárias
+
+```bash
+# Configurações do Kafka
+KAFKA_BROKER=localhost:9092
+
+# Configurações de Email
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=seu-email@gmail.com
+MAIL_PASSWORD=sua-senha-de-app
+```
+
+### Portas dos Serviços
+
+| Serviço             | Porta | URL                   |
+| ------------------- | ----- | --------------------- |
+| Eureka Server       | 8761  | http://localhost:8761 |
+| Clientes            | 8090  | http://localhost:8090 |
+| Contas              | 8091  | http://localhost:8091 |
+| Notificações        | 8092  | http://localhost:8092 |
+| Orquestrador        | 8100  | http://localhost:8100 |
+| PostgreSQL Clientes | 5433  | localhost:5433        |
+| PostgreSQL Contas   | 5434  | localhost:5434        |
+| MongoDB             | 27018 | localhost:27018       |
+| Kafka               | 9092  | localhost:9092        |
+| RedPanda Console    | 8081  | http://localhost:8081 |
+
+## 🐳 Como Executar
+
+### 1. Pré-requisitos
+
+- Docker e Docker Compose instalados
+- Java 21 instalado
+- Configurar variáveis de ambiente para email
+
+### 2. Subir Infraestrutura
+
+```bash
+# Subir bancos de dados e Kafka
+docker-compose -f docker-compose-local.yml up -d
+```
+
+### 3. Executar Microsserviços
+
+**Executar na seguinte ordem:**
+
+```bash
+# 1. Eureka Server
+cd server
+./gradlew bootRun
+
+# 2. Orquestrador
+cd orquestrador
+./gradlew bootRun
+
+# 3. Clientes
+cd clientes
+./gradlew bootRun
+
+# 4. Contas
+cd contas
+./gradlew bootRun
+
+# 5. Notificações
+cd notificacoes
+./gradlew bootRun
+```
+
+### 4. Verificar Status
+
+- **Eureka Dashboard:** http://localhost:8761
+- **RedPanda Console:** http://localhost:8081
+
+## 🛠️ Endpoints da API
+
+### 👥 Microsserviço Clientes (8090)
+
+#### 📝 Cadastrar Cliente
+
+```http
+POST /clientes
+Content-Type: application/json
+
+{
+  "nome": "João Silva",
+  "cpf": "12345678901",
+  "email": "joao@email.com"
+}
+```
+
+#### 📋 Listar Todos os Clientes
+
+```http
+GET /clientes
+```
+
+#### 🔍 Buscar Cliente por CPF
+
+```http
+GET /clientes/cpf/{cpf}
+```
+
+### 💳 Microsserviço Contas (8091)
+
+#### 💼 Cadastrar Conta
+
+```http
+POST /contas/cadastrar
+Content-Type: application/json
+
+{
+  "cpf": "12345678901"
+}
+```
+
+#### 💰 Realizar Depósito
+
+```http
+PATCH /contas/deposito
+Content-Type: application/json
+
+{
+  "contaId": 1,
+  "cpf": "12345678901",
+  "valor": 1000.00
+}
+```
+
+#### 💸 Realizar Transferência
+
+```http
+PATCH /contas/transferir
+Content-Type: application/json
+
+{
+  "contaPagadoraId": 1,
+  "contaRecebedoraId": 2,
+  "cpf": "12345678901",
+  "valor": 500.00
+}
+```
+
+#### 🔍 Buscar Contas por CPF
+
+```http
+GET /contas/cpf/{cpf}
+```
+
+#### 🔍 Buscar Conta por ID
+
+```http
+GET /contas/id/{id}
+```
+
+#### 🔄 Ativar/Desativar Conta
+
+```http
+PATCH /contas/desativar-ativar/{id}
+```
+
+## 📝 Estrutura de Dados
+
+### 👤 Cliente
+
+```json
+{
+	"id": 1,
+	"nome": "João Silva",
+	"cpf": "12345678901",
+	"email": "joao@email.com",
+	"telefone": "11999999999",
+	"endereco": "Rua das Flores, 123",
+	"dataNascimento": "1990-05-15"
+}
+```
+
+### 💳 Conta
+
+```json
+{
+	"id": 1,
+	"cpf": "12345678901",
+	"saldo": 1000.0,
+	"ativa": true
+}
+```
+
+### 🎯 Saga (Orquestrador)
+
+```json
+{
+	"id": "saga123",
+	"operacao": "CRIAR_CONTA",
+	"cpf": "12345678901",
+	"email": "joao@email.com",
+	"inicio": "2024-01-15T10:00:00Z",
+	"fim": "2024-01-15T10:01:00Z",
+	"passos": [
+		{
+			"nome": "CLIENTE",
+			"status": "sucesso",
+			"timestamp": "2024-01-15T10:00:30Z"
+		}
+	],
+	"statusFinal": "sucesso"
+}
+```
+
+## 📊 Monitoramento
+
+### RedPanda Console
+
+Acesse http://localhost:8081 para:
+
+- 👀 Visualizar tópicos Kafka
+- 📈 Monitorar mensagens em tempo real
+- 🔍 Debuggar fluxos de dados
+- 📊 Acompanhar performance
+
+### Eureka Dashboard
+
+Acesse http://localhost:8761 para:
+
+- 🏢 Verificar serviços registrados
+- ❤️ Monitorar health checks
+- 🔍 Status dos microsserviços

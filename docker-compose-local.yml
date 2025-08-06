@@ -10,6 +10,7 @@ services:
       POSTGRES_DB: clientes
     volumes:
       - pgdata_clientes:/var/lib/postgresql/data
+      - ./init-clientes.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5433:5432"
 
@@ -22,6 +23,7 @@ services:
       POSTGRES_DB: contas
     volumes:
       - pgdata_contas:/var/lib/postgresql/data
+      - ./init-contas.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5434:5432"
 
@@ -56,7 +58,7 @@ services:
       KAFKA_RESTART_DELAY: "5"
       ZOOKEEPER_AUTOPURGE_PURGE_INTERVAL: "0"
     volumes:
-      - kafka_data:/var/lib/kafka/data
+      - ./data/kafka/data:/var/lib/kafka/data
 
   redpanda-console:
     container_name: redpanda
@@ -84,4 +86,3 @@ volumes:
   pgdata_clientes:
   pgdata_contas:
   mongodata:
-  kafka_data:
